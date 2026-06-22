@@ -2551,10 +2551,12 @@ pub struct JwtAuthentication {
 impl store::RequestPolicyTrait for JwtAuthentication {
 	async fn apply(
 		&self,
+		#[cfg_attr(not(feature = "mcp"), allow(unused_variables))]
 		client: &crate::proxy::httpproxy::PolicyClient,
 		log: &mut crate::telemetry::log::RequestLog,
 		req: &mut crate::http::Request,
 	) -> Result<crate::http::PolicyResponse, crate::proxy::ProxyResponse> {
+		#[cfg(feature = "mcp")]
 		if let Some(auth) = &self.mcp {
 			if !crate::mcp::auth::is_well_known_endpoint(req.uri().path()) {
 				self.jwt.apply(Some(log), req).await.map_err(|e| {

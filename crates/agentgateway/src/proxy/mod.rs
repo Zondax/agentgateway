@@ -10,7 +10,9 @@ use std::sync::Arc;
 use agent_pool::Error as HyperError;
 pub use gateway::Gateway;
 use percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
+#[cfg(feature = "mcp")]
 use rmcp::ErrorData;
+#[cfg(feature = "mcp")]
 use rmcp::model::{ErrorCode, JsonRpcError};
 use tonic::Code;
 
@@ -67,6 +69,7 @@ impl ProxyResponse {
 			ProxyError::BasicAuthenticationFailure(_) => ProxyResponseReason::BasicAuth,
 			ProxyError::APIKeyAuthenticationFailure(_) => ProxyResponseReason::APIKeyAuth,
 			ProxyError::ExternalAuthorizationFailed(_) => ProxyResponseReason::ExtAuth,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(_) => ProxyResponseReason::MCP,
 			ProxyError::AuthorizationFailed | ProxyError::CsrfValidationFailed => {
 				ProxyResponseReason::Authorization
@@ -123,6 +126,7 @@ pub enum ProxyResponseReason {
 	/// Rate limit exceeded
 	RateLimit,
 	/// MCP
+	#[cfg(feature = "mcp")]
 	MCP,
 	/// The upstream request failed
 	UpstreamFailure,
@@ -214,6 +218,7 @@ pub enum ProxyError {
 	MethodNotAllowed,
 	#[error("request upgrade failed, backend tried {1:?} but {0:?} was requested")]
 	UpgradeFailed(Option<HeaderValue>, Option<HeaderValue>),
+	#[cfg(feature = "mcp")]
 	#[error("mcp: {0}")]
 	MCP(mcp::Error),
 }
@@ -295,28 +300,50 @@ impl ProxyError {
 			// Shouldn't happen on this path
 			ProxyError::UpstreamTCPCallFailed(_) => StatusCode::INTERNAL_SERVER_ERROR,
 			ProxyError::UpstreamTCPProxy(_) => StatusCode::INTERNAL_SERVER_ERROR,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::MethodNotAllowed) => StatusCode::METHOD_NOT_ALLOWED,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::InvalidAccept) => StatusCode::NOT_ACCEPTABLE,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::InvalidAcceptGet) => StatusCode::NOT_ACCEPTABLE,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::InvalidContentType) => StatusCode::UNSUPPORTED_MEDIA_TYPE,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::Deserialize(_)) => StatusCode::BAD_REQUEST,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::StartSession(_)) => StatusCode::INTERNAL_SERVER_ERROR,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::UnknownSession) => StatusCode::NOT_FOUND,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::MissingSessionHeader) => StatusCode::BAD_REQUEST,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::SessionIdRequired) => StatusCode::BAD_REQUEST,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::InvalidSessionIdQuery) => StatusCode::UNPROCESSABLE_ENTITY,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::InvalidSessionIdHeader) => StatusCode::BAD_REQUEST,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::InvalidProtocolVersion) => StatusCode::BAD_REQUEST,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::CreateSseUrl(_)) => StatusCode::BAD_REQUEST,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::EstablishGetStream(_)) => StatusCode::INTERNAL_SERVER_ERROR,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::ForwardLegacySse(_)) => StatusCode::INTERNAL_SERVER_ERROR,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::Stdio(_)) => StatusCode::INTERNAL_SERVER_ERROR,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::OpenAPI(_)) => StatusCode::INTERNAL_SERVER_ERROR,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::NoBackends) => StatusCode::SERVICE_UNAVAILABLE,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::UpstreamError(e)) => return e.0.map(http::Body::from),
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::SendError(_, _)) => StatusCode::INTERNAL_SERVER_ERROR,
 			// Note: we do not return a 401/403 here, as the obscure that it was rejected due to auth
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::Authorization(_, _, _)) => StatusCode::BAD_REQUEST,
+			#[cfg(feature = "mcp")]
 			ProxyError::MCP(mcp::Error::McpGuardrails(_, _)) => StatusCode::BAD_REQUEST,
 		};
 		let grpc_status = is_grpc_request.then(|| proxy_error_to_grpc_status(&self, code));
@@ -377,6 +404,7 @@ impl ProxyError {
 				)))
 				.unwrap();
 		}
+		#[cfg(feature = "mcp")]
 		if let ProxyError::MCP(ref e @ mcp::Error::SendError(ref id, _)) = self {
 			let err = if let Some(req_id) = id {
 				serde_json::to_string(&JsonRpcError {
@@ -398,6 +426,7 @@ impl ProxyError {
 				.body(http::Body::from(msg))
 				.unwrap();
 		}
+		#[cfg(feature = "mcp")]
 		if let ProxyError::MCP(ref e @ mcp::Error::Authorization(ref req_id, _, _)) = self {
 			let msg = serde_json::to_string(&JsonRpcError {
 				jsonrpc: Default::default(),
@@ -414,6 +443,7 @@ impl ProxyError {
 				.body(http::Body::from(msg))
 				.unwrap();
 		}
+		#[cfg(feature = "mcp")]
 		if let ProxyError::MCP(mcp::Error::McpGuardrails(req_id, rej)) = self {
 			let msg = serde_json::to_string(&JsonRpcError {
 				jsonrpc: Default::default(),

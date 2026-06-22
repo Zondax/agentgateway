@@ -9,7 +9,9 @@ use tokio::task::JoinSet;
 
 use crate::control::caclient;
 use crate::telemetry::trc;
-use crate::{Config, ProxyInputs, client, mcp, proxy, state_manager};
+#[cfg(feature = "mcp")]
+use crate::mcp;
+use crate::{Config, ProxyInputs, client, proxy, state_manager};
 
 pub async fn run(config: Arc<Config>) -> anyhow::Result<Bound> {
 	crate::transport::tls::warn_if_key_log_enabled();
@@ -123,6 +125,7 @@ pub async fn run(config: Arc<Config>) -> anyhow::Result<Bound> {
 		upstream: client.clone(),
 		ca,
 
+		#[cfg(feature = "mcp")]
 		mcp_state: mcp::App::new(stores.clone(), config.session_encoder.clone()),
 	};
 

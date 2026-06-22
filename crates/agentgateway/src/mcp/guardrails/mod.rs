@@ -14,7 +14,9 @@ use std::sync::Arc;
 
 use bytes::Bytes;
 
+#[cfg(feature = "mcp")]
 use crate::mcp::upstream::IncomingRequestContext;
+#[cfg(feature = "mcp")]
 use crate::proxy::httpproxy::PolicyClient;
 use crate::types::agent::{BackendTrafficPolicy, SimpleBackendReference};
 use crate::*;
@@ -33,12 +35,15 @@ impl McpGuardrailsDynamicMetadata {
 	}
 }
 
+#[cfg(feature = "mcp")]
 mod client;
+#[cfg(feature = "mcp")]
 pub mod methods;
 pub mod phase;
 
 pub use phase::Phase;
 
+#[cfg(feature = "mcp")]
 #[derive(Debug)]
 pub enum Outcome<T> {
 	Pass,
@@ -46,6 +51,7 @@ pub enum Outcome<T> {
 	Reject(rmcp::model::ErrorData),
 }
 
+#[cfg(feature = "mcp")]
 pub mod wire {
 	pub use protos::ext_mcp::*;
 }
@@ -95,6 +101,7 @@ impl McpGuardrails {
 	/// Config warnings to surface at load time (xds diagnostics or logs).
 	pub fn load_warnings(&self) -> Vec<String> {
 		let mut out = Vec::new();
+		#[cfg(feature = "mcp")]
 		for m in methods::REQUEST_PHASE_UNSUPPORTED {
 			if self.runs_request(m) {
 				out.push(format!(
@@ -197,6 +204,7 @@ impl Processor {
 		phase::resolve(method, &self.methods).runs_response()
 	}
 
+	#[cfg(feature = "mcp")]
 	async fn call_request<P: serde::de::DeserializeOwned>(
 		&self,
 		ctx: &mut CallRequestCtx<'_>,
@@ -218,6 +226,7 @@ impl Processor {
 		}
 	}
 
+	#[cfg(feature = "mcp")]
 	async fn response(
 		&self,
 		method: &str,
@@ -237,6 +246,7 @@ impl Processor {
 /// Processors fire in order; first `Reject` short-circuits leaving `ctx` in whatever
 /// partially-mutated state earlier processors produced. When `ctx.params` is `None`
 /// (e.g. `*/list`) mutations are discarded — list filtering belongs in the response phase.
+#[cfg(feature = "mcp")]
 pub async fn run_call_request<P: serde::de::DeserializeOwned>(
 	ext: &McpGuardrails,
 	ctx: &mut CallRequestCtx<'_>,
@@ -258,6 +268,7 @@ pub async fn run_call_request<P: serde::de::DeserializeOwned>(
 }
 
 /// Processors fire in order; first `Reject` short-circuits.
+#[cfg(feature = "mcp")]
 pub async fn run_response(
 	ext: &McpGuardrails,
 	method: &str,
