@@ -1908,6 +1908,7 @@ async fn make_backend_call(
 	// The MCP backend aggregates multiple backends into a single backend.
 	// In some cases, we want to treat this as a normal backend, so we swap it out.
 	let (backend, policies) = match backend {
+		#[cfg(feature = "mcp")]
 		Backend::MCP(_, mcp_backend) => {
 			if let Some(be) =
 				inputs
@@ -2093,6 +2094,7 @@ async fn make_backend_call(
 			let backend_call = BackendCall::from_shared(target_from_request(&req)?, policies);
 			(backend_call, http::ext_proc::InferencePoolRouter::default())
 		},
+		#[cfg(feature = "mcp")]
 		Backend::MCP(name, backend) => {
 			let inputs = inputs.clone();
 			let backend = backend.clone();
@@ -2109,6 +2111,14 @@ async fn make_backend_call(
 				.serve(inputs, name, backend, policies.as_ref().clone(), req, log)
 				.await;
 			return res.map_err(ProxyResponse::from);
+		},
+		#[cfg(not(feature = "mcp"))]
+		Backend::MCP(_, _) => {
+			return Err(
+				ProxyResponse::from(ProxyError::ProcessingString(
+					"MCP backend support is not enabled in this build".to_string(),
+				)),
+			);
 		},
 		Backend::Invalid => return Err(ProxyResponse::from(ProxyError::BackendDoesNotExist)),
 	};

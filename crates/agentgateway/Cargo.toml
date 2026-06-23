@@ -9,7 +9,7 @@ publish = { workspace = true }
 path = "src/lib.rs"
 
 [features]
-default = ["jemalloc", "mimalloc", "tls-aws-lc"]
+default = ["jemalloc", "mimalloc", "tls-aws-lc", "mcp"]
 jemalloc = ["dep:tikv-jemallocator", "dep:jemalloc_pprof"]
 mimalloc = ["pprof-alloc/allocator-mimalloc", "dep:mimalloc"]
 tls-aws-lc = ["rustls/aws_lc_rs", "tokio-rustls/aws_lc_rs"]
@@ -17,6 +17,10 @@ tls-openssl = ["dep:openssl", "dep:rustls-openssl"]
 ui = []
 schema = ["schemars"]
 internal_benches = ["divan"]
+# The MCP gateway (sessions/SSE/streamable-http/stdio upstreams). Pulls in
+# `rmcp`. Embedders that only need the LLM/HTTP data plane build with
+# `--no-default-features` (omitting this) to drop `rmcp` from the tree.
+mcp = ["dep:rmcp"]
 
 [dependencies]
 agent-core.workspace = true
@@ -106,7 +110,7 @@ libc.workspace = true
 rcgen.workspace = true
 regex.workspace = true
 
-rmcp = { version = "1.5", features = [
+rmcp = { version = "1.5", optional = true, features = [
     "client",
     "server",
     "base64",

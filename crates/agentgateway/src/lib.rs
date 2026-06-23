@@ -670,6 +670,7 @@ pub struct ProxyInputs {
 	pub metrics: Arc<metrics::Metrics>,
 	pub model_catalog: Arc<llm::cost::ModelCatalog>,
 
+	#[cfg(feature = "mcp")]
 	pub mcp_state: mcp::App,
 	pub ca: Option<Arc<CaClient>>,
 }
@@ -685,7 +686,7 @@ impl ProxyInputs {
 		stores: Stores,
 		upstream: client::Client,
 		metrics: Arc<metrics::Metrics>,
-		mcp_state: mcp::App,
+		#[cfg(feature = "mcp")] mcp_state: mcp::App,
 		model_catalog: Option<llm::cost::ModelCatalog>,
 		ca: Option<Arc<CaClient>>,
 	) -> Self {
@@ -695,6 +696,7 @@ impl ProxyInputs {
 			upstream,
 			metrics,
 			model_catalog: Arc::new(model_catalog.unwrap_or_default()),
+			#[cfg(feature = "mcp")]
 			mcp_state,
 			ca,
 		}

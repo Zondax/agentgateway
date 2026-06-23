@@ -1,30 +1,46 @@
+#[cfg(feature = "mcp")]
 pub(crate) mod auth;
 pub(crate) mod guardrails;
+#[cfg(feature = "mcp")]
 mod handler;
+#[cfg(feature = "mcp")]
 mod mergestream;
 mod rbac;
+#[cfg(feature = "mcp")]
 mod router;
+#[cfg(feature = "mcp")]
 mod session;
+#[cfg(feature = "mcp")]
 mod sse;
+#[cfg(feature = "mcp")]
 mod streamablehttp;
+#[cfg(feature = "mcp")]
 mod upstream;
 
 use std::fmt::{Display, Write};
+#[cfg(feature = "mcp")]
 use std::io;
+#[cfg(feature = "mcp")]
 use std::sync::Arc;
 use std::time::Duration;
 
+#[cfg(feature = "mcp")]
 use axum_core::BoxError;
 use prometheus_client::encoding::{EncodeLabelValue, LabelValueEncoder};
 pub use rbac::{McpAuthorization, McpAuthorizationSet, ResourceId, ResourceType};
+#[cfg(feature = "mcp")]
 use rmcp::model::RequestId;
+#[cfg(feature = "mcp")]
 pub use router::App;
 use serde::{Deserialize, Serialize};
+#[cfg(feature = "mcp")]
 use thiserror::Error;
 
 #[cfg(feature = "schema")]
 use crate::JsonSchema;
+#[cfg(feature = "mcp")]
 use crate::http::SendDirectResponse;
+#[cfg(feature = "mcp")]
 use crate::proxy::ProxyError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -44,10 +60,11 @@ pub enum FailureMode {
 
 pub(crate) const DEFAULT_SESSION_IDLE_TTL: Duration = Duration::from_mins(30);
 
-#[cfg(test)]
+#[cfg(all(test, feature = "mcp"))]
 #[path = "mcp_tests.rs"]
 mod tests;
 
+#[cfg(feature = "mcp")]
 #[derive(Error, Debug)]
 pub enum Error {
 	#[error("method not allowed; must be GET, POST, or DELETE")]
@@ -97,17 +114,20 @@ pub enum Error {
 	NoBackends,
 }
 
+#[cfg(feature = "mcp")]
 impl From<Error> for ProxyError {
 	fn from(value: Error) -> Self {
 		ProxyError::MCP(value)
 	}
 }
+#[cfg(feature = "mcp")]
 impl<T> From<Error> for Result<T, ProxyError> {
 	fn from(val: Error) -> Self {
 		Err(ProxyError::MCP(val))
 	}
 }
 
+#[cfg(feature = "mcp")]
 #[derive(Error, Debug)]
 pub enum ClientError {
 	#[error("http request failed with code: {}", .0.status())]
@@ -118,6 +138,7 @@ pub enum ClientError {
 	Proxy(#[from] ProxyError),
 }
 
+#[cfg(feature = "mcp")]
 impl ClientError {
 	pub fn new(error: impl Into<BoxError>) -> Self {
 		Self::General(Arc::new(crate::http::Error::new(error.into())))
